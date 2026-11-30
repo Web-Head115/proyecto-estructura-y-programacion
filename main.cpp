@@ -13,11 +13,18 @@
 #include "include/Tablero.h"
 using namespace std;
 int main() {
-    cout << "============================" << endl;
-    cout << "        JUEGO 8-PUZZLE" << endl;
-    cout << "============================" << endl;
+    cout << "================================\n";
+    cout << "          JUEGO 8-PUZZLE\n";
+    cout << "================================\n";
     Tablero tablero;
     cout << "\nTablero inicial:\n";
+    tablero.mostrar();
+    cout << "\nPrueba de movimiento:\n";
+    if (tablero.moverFicha(1, 2)) {
+        cout << "Movimiento realizado correctamente.\n";
+    } else {
+        cout << "Movimiento no valido.\n";
+    }
     tablero.mostrar();
     return 0;
 }

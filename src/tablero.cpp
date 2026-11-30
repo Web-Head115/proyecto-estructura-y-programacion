@@ -1,61 +1,76 @@
 #include <iostream>
-#include "../include/Tablero.h"
+#include "Tablero.h"
+
 using namespace std;
+
+// Constructor del tablero
 Tablero::Tablero() {
-    int inicial[3][3] = {
+
+    int inicial[TAMANO][TAMANO] = {
         {1, 2, 3},
         {4, 0, 5},
         {7, 8, 6}
     };
-    for (int i = 0; i < 3; i++) {
-        for (int j = 0; j < 3; j++) {
+
+    for (int i = 0; i < TAMANO; i++) {
+        for (int j = 0; j < TAMANO; j++) {
             matriz[i][j] = inicial[i][j];
         }
     }
 }
+
+// Muestra el tablero
 void Tablero::mostrar() const {
-    for (int i = 0; i < 3; i++) {
-        for (int j = 0; j < 3; j++) {
+
+    cout << "\n";
+
+    for (int i = 0; i < TAMANO; i++) {
+
+        cout << "+---+---+---+\n";
+
+        for (int j = 0; j < TAMANO; j++) {
+
             if (matriz[i][j] == 0) {
-                cout << "   ";
+                cout << "|   ";
             } else {
-                cout << " " << matriz[i][j] << " ";
+                cout << "| " << matriz[i][j] << " ";
             }
         }
-        cout << endl;
+
+        cout << "|\n";
     }
+
+    cout << "+---+---+---+\n";
 }
+
+// Mueve una ficha si está junto al espacio vacío
 bool Tablero::moverFicha(int fila, int columna) {
-    if (fila < 0 || fila >= 3 ||
-        columna < 0 || columna >= 3) {
+    if (fila < 0 || fila >= TAMANO ||
+        columna < 0 || columna >= TAMANO) {
         return false;
     }
+
     int filaVacia = -1;
     int columnaVacia = -1;
-    for (int i = 0; i < 3; i++) {
-        for (int j = 0; j < 3; j++) {
+
+    for (int i = 0; i < TAMANO; i++) {
+        for (int j = 0; j < TAMANO; j++) {
+
             if (matriz[i][j] == 0) {
                 filaVacia = i;
                 columnaVacia = j;
             }
         }
     }
-    bool movimientoValido = false;
-    if (fila == filaVacia &&
-        (columna == columnaVacia - 1 ||
-         columna == columnaVacia + 1)) {
-        movimientoValido = true;
-    }
-    if (columna == columnaVacia &&
-        (fila == filaVacia - 1 ||
-         fila == filaVacia + 1)) {
-        movimientoValido = true;
-    }
-    if (!movimientoValido) {
+
+    int distanciaFila = abs(fila - filaVacia);
+    int distanciaColumna = abs(columna - columnaVacia);
+
+    if (distanciaFila + distanciaColumna != 1) {
         return false;
     }
-    int temporal = matriz[fila][columna];
+    matriz[filaVacia][columnaVacia] = matriz[fila][columna];
     matriz[fila][columna] = 0;
-    matriz[filaVacia][columnaVacia] = temporal;
+
     return true;
 }

@@ -1,0 +1,18 @@
+# Carpetas de compilacion
+build/
+cmake-build-debug/
+cmake-build-release/
+
+# Ejecutables
+*.exe
+*.out
+*.o
+*.obj
+
+# Archivos de Visual Studio Code
+.vscode/
+
+# Archivos temporales
+*.tmp
+*.log
+*.bak
