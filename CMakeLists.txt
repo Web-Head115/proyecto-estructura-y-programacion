@@ -11,5 +11,7 @@ include_directories(include)
 # Archivos del proyecto
 add_executable(8Puzzle
     main.cpp
-    src/Tablero.cpp
+    src/tablero.cpp
+    src/monticulo.cpp
+    src/buscador.cpp
 )
