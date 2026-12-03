@@ -200,3 +200,32 @@ bool Tablero::obtenerFichaQueSeMueve(const Tablero& siguiente, int& fila, int& c
     columna = siguiente.columnaVacia;
     return !esIgual(siguiente);
 }
+
+// Busca en que casilla esta una ficha. Regresa false si la ficha no existe.
+bool Tablero::buscarPosicion(int ficha, int& fila, int& columna) const {
+    for (int i = 0; i < TAMANO; i++) {
+        for (int j = 0; j < TAMANO; j++) {
+            if (matriz[i][j] == ficha) {
+                fila = i;
+                columna = j;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// Revisa que los valores sean los numeros del 0 al 8 sin repetirse
+bool Tablero::sonValoresValidos(const int valores[3][3]) {
+    bool usado[9] = {false, false, false, false, false, false, false, false, false};
+    for (int i = 0; i < TAMANO; i++) {
+        for (int j = 0; j < TAMANO; j++) {
+            int valor = valores[i][j];
+            if (valor < 0 || valor > 8 || usado[valor]) {
+                return false;
+            }
+            usado[valor] = true;
+        }
+    }
+    return true;
+}

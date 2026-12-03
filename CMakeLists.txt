@@ -14,4 +14,8 @@ add_executable(8Puzzle
     src/tablero.cpp
     src/monticulo.cpp
     src/buscador.cpp
+    src/entrada.cpp
+    src/nivel.cpp
+    src/puntajes.cpp
+    src/juego.cpp
 )

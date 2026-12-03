@@ -30,6 +30,9 @@ public:
     bool esResolublePara(const Tablero& meta) const;
     int calcularIndice() const;             // numero unico (0 a 362879) de cada estado
     bool obtenerFichaQueSeMueve(const Tablero& siguiente, int& fila, int& columna) const;
+
+    bool buscarPosicion(int ficha, int& fila, int& columna) const;   // donde esta una ficha
+    static bool sonValoresValidos(const int valores[3][3]);          // tiene del 0 al 8 sin repetir
 };
 
 #endif

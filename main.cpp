@@ -1,42 +1,38 @@
 #include <iostream>
 #include <cstdlib>
 #include <ctime>
-#include "tablero.h"
-#include "buscador.h"
-#include "pila.h"
+#include "juego.h"
+#include "puntajes.h"
+#include "entrada.h"
 using namespace std;
 
 int main() {
     srand((unsigned)time(0));
 
-    cout << "================================\n";
-    cout << "          JUEGO 8-PUZZLE\n";
-    cout << "================================\n";
+    RegistroPuntajes puntajes("puntajes.txt");
+    puntajes.cargar();
+    Juego juego;
 
-    // Prueba de A*: se mezcla un tablero y se busca la solucion
-    Tablero meta;
-    Tablero tablero;
-    tablero.mezclar(40);
+    int opcion = 0;
+    while (opcion != 4) {
+        cout << "\n================================\n";
+        cout << "          JUEGO 8-PUZZLE\n";
+        cout << "================================\n";
+        cout << "1) Modo manual\n";
+        cout << "2) Modo inteligente\n";
+        cout << "3) Ver puntajes\n";
+        cout << "4) Salir\n";
+        opcion = Entrada::leerEntero("Opcion: ", 1, 4);
 
-    cout << "\nTablero inicial:\n";
-    tablero.mostrar();
-
-    Buscador buscador;
-    Pila<Tablero> ruta;
-    bool resuelto = buscador.buscar(tablero, meta, 0, ruta);
-
-    if (resuelto) {
-        cout << "\nSolucion en " << ruta.obtenerCantidad() << " movimientos ("
-             << buscador.obtenerNodosExpandidos() << " nodos expandidos)\n";
-        Tablero paso;
-        int numero = 1;
-        while (ruta.desapilar(paso)) {
-            cout << "\nPaso " << numero << ":";
-            paso.mostrar();
-            numero++;
+        if (opcion == 1) {
+            juego.jugarManual(puntajes);
+        } else if (opcion == 2) {
+            juego.jugarInteligente();
+        } else if (opcion == 3) {
+            puntajes.mostrarReporte();
         }
-    } else {
-        cout << "\nEste tablero no tiene solucion.\n";
     }
+
+    cout << "\nHasta luego.\n";
     return 0;
 }
