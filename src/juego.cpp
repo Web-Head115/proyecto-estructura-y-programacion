@@ -1,4 +1,5 @@
 #include <iostream>
+#include <sstream>
 #include "juego.h"
 #include "entrada.h"
 #include "pila.h"
@@ -13,24 +14,22 @@ int Juego::calcularMovimientosOptimos(const Tablero& inicio, const Tablero& meta
     return ruta.obtenerCantidad();
 }
 
-// Muestra cual ficha conviene mover. Regresa false si no hay sugerencia.
-bool Juego::sugerirMovimiento(const Tablero& tablero, const Tablero& meta) {
+// Regresa el numero de la ficha sugerida o 0 si no hay sugerencia
+int Juego::buscarSugerencia(const Tablero& tablero, const Tablero& meta) {
     Pila<Tablero> ruta;
     buscador.buscar(tablero, meta, PROFUNDIDAD_SUGERENCIA, ruta);
 
     Tablero siguiente;
     if (!ruta.verCima(siguiente)) {
-        cout << "No hay ninguna sugerencia para este tablero.\n";
-        return false;
+        return 0;
     }
 
     int fila, columna;
     tablero.obtenerFichaQueSeMueve(siguiente, fila, columna);
-    cout << "Sugerencia: mueve la ficha " << tablero.obtenerFicha(fila, columna) << ".\n";
-    return true;
+    return tablero.obtenerFicha(fila, columna);
 }
 
-bool Juego::jugarPartida(Nivel* nivel, const string& alias, RegistroPuntajes& puntajes) {
+bool Juego::jugarPartida(Nivel* nivel, const string& alias, RegistroPuntajes& puntajes, Vista& vista) {
     Tablero inicio;
     Tablero meta;
     nivel->prepararJuego(inicio, meta);
@@ -41,49 +40,62 @@ bool Juego::jugarPartida(Nivel* nivel, const string& alias, RegistroPuntajes& pu
     int movimientosOptimos = calcularMovimientosOptimos(inicio, meta);
 
     cout << "\n--- " << nivel->obtenerNombre() << " ---\n";
-    cout << "Meta a alcanzar:";
-    meta.mostrar();
 
-    while (!tablero.esIgual(meta)) {
-        cout << "\nMovimientos: " << movimientos << "   Sugerencias usadas: " << sugerencias;
-        tablero.mostrar();
+    vista.iniciar();
 
-        cout << "1) Mover una ficha\n";
-        cout << "2) Sugerir un movimiento\n";
-        cout << "3) Ver la meta\n";
-        cout << "4) Nuevo juego\n";
-        cout << "5) Salir al menu\n";
-        int opcion = Entrada::leerEntero("Opcion: ", 1, 5);
+    string mensaje;
+    int fichaSugerida = 0;      // ficha resaltada hasta el siguiente movimiento
+    bool quiereSalir = false;
+    bool quiereNuevo = false;
 
-        if (opcion == 1) {
-            int ficha = Entrada::leerEntero("Numero de la ficha a mover (1-8): ", 1, 8);
-            int fila, columna;
-            tablero.buscarPosicion(ficha, fila, columna);
-            if (tablero.moverFicha(fila, columna)) {
+    while (!tablero.esIgual(meta) && !quiereSalir && !quiereNuevo) {
+        vista.mostrarPartida(tablero, meta, movimientos, sugerencias, fichaSugerida, mensaje);
+        mensaje = "";
+
+        Accion accion = vista.pedirAccion();
+
+        if (accion.tipo == ACCION_MOVER) {
+            if (tablero.moverFicha(accion.fila, accion.columna)) {
                 movimientos++;
+                fichaSugerida = 0;
+                vista.reproducir(SONIDO_MOVER);
             } else {
-                cout << "Esa ficha no esta junto al espacio vacio.\n";
+                mensaje = "Esa ficha no esta junto al espacio vacio.";
+                vista.reproducir(SONIDO_ERROR);
             }
-        } else if (opcion == 2) {
-            if (sugerirMovimiento(tablero, meta)) {
+        } else if (accion.tipo == ACCION_SUGERIR) {
+            fichaSugerida = buscarSugerencia(tablero, meta);
+            if (fichaSugerida == 0) {
+                mensaje = "No hay ninguna sugerencia para este tablero.";
+            } else {
                 sugerencias++;
+                ostringstream texto;
+                texto << "Sugerencia: mueve la ficha " << fichaSugerida << ".";
+                mensaje = texto.str();
+                vista.reproducir(SONIDO_SUGERENCIA);
             }
-        } else if (opcion == 3) {
-            cout << "Meta:";
-            meta.mostrar();
-        } else if (opcion == 4) {
-            return true;    // se descarta esta partida y se empieza otra
-        } else {
-            return false;   // salir al menu
+        } else if (accion.tipo == ACCION_NUEVO) {
+            quiereNuevo = true;
+        } else if (accion.tipo == ACCION_SALIR) {
+            quiereSalir = true;
         }
     }
 
+    // Salio o pidio otro juego sin terminar: no se dan puntos
+    if (!tablero.esIgual(meta)) {
+        vista.terminar();
+        return quiereNuevo;
+    }
+
     // El jugador llego a la meta
-    tablero.mostrar();
     int puntos = nivel->calcularPuntos(movimientos, movimientosOptimos, sugerencias);
-    cout << "\nLo lograste en " << movimientos << " movimientos (lo mejor posible era "
-         << movimientosOptimos << ").\n";
-    cout << "Puntos ganados: " << puntos << "\n";
+    ostringstream resultado;
+    resultado << "Lo lograste en " << movimientos << " movimientos (lo mejor posible era "
+              << movimientosOptimos << ").\nPuntos ganados: " << puntos;
+
+    vista.reproducir(SONIDO_GANAR);
+    vista.mostrarResultado(tablero, meta, resultado.str());
+    vista.terminar();
 
     puntajes.sumarPuntos(alias, puntos);
     if (!puntajes.guardar()) {
@@ -93,7 +105,7 @@ bool Juego::jugarPartida(Nivel* nivel, const string& alias, RegistroPuntajes& pu
     return Entrada::leerEntero("\nJugar otra vez? 1) Si  2) No: ", 1, 2) == 1;
 }
 
-void Juego::jugarManual(RegistroPuntajes& puntajes) {
+void Juego::jugarManual(RegistroPuntajes& puntajes, Vista& vista) {
     cout << "\n===== MODO MANUAL =====\n";
     string alias = Entrada::leerAlias("Escribe tu alias: ");
 
@@ -112,13 +124,13 @@ void Juego::jugarManual(RegistroPuntajes& puntajes) {
 
     bool otraPartida = true;
     while (otraPartida) {
-        otraPartida = jugarPartida(nivel, alias, puntajes);
+        otraPartida = jugarPartida(nivel, alias, puntajes, vista);
     }
 
     delete nivel;
 }
 
-void Juego::jugarInteligente() {
+void Juego::jugarInteligente(Vista& vista) {
     cout << "\n===== MODO INTELIGENTE =====\n";
 
     Tablero meta;
@@ -136,12 +148,11 @@ void Juego::jugarInteligente() {
         inicio = Entrada::leerTablero("Escribe el punto de inicio:");
     }
 
-    cout << "\nInicio:";
-    inicio.mostrar();
-    cout << "Meta:";
-    meta.mostrar();
-
     if (!inicio.esResolublePara(meta)) {
+        cout << "\nInicio:";
+        inicio.mostrar();
+        cout << "Meta:";
+        meta.mostrar();
         cout << "\nDesde ese inicio no se puede llegar a esa meta (no tiene solucion).\n";
         return;
     }
@@ -152,21 +163,38 @@ void Juego::jugarInteligente() {
 
     Pila<Tablero> ruta;
     buscador.buscar(inicio, meta, 0, ruta);
-    cout << "\nSolucion encontrada en " << ruta.obtenerCantidad() << " movimientos ("
+    int total = ruta.obtenerCantidad();
+    cout << "\nSolucion encontrada en " << total << " movimientos ("
          << buscador.obtenerNodosExpandidos() << " nodos expandidos).\n";
+
+    vista.iniciar();
+
+    // Paso 0: el tablero inicial
+    vista.mostrarPaso(inicio, meta, 0, total, "Tablero inicial");
 
     // Mostrar la traza de la solucion paso a paso
     Tablero actual = inicio;
     Tablero paso;
     int numero = 1;
-    while (ruta.desapilar(paso)) {
-        Entrada::esperarEnter("\nPresiona Enter para ver el paso " + to_string(numero) + "...");
-        int fila, columna;
-        actual.obtenerFichaQueSeMueve(paso, fila, columna);
-        cout << "Paso " << numero << ": se mueve la ficha " << actual.obtenerFicha(fila, columna);
-        paso.mostrar();
-        actual = paso;
-        numero++;
+    bool salio = false;
+    while (!salio && ruta.desapilar(paso)) {
+        if (!vista.esperarSiguientePaso()) {
+            salio = true;
+        } else {
+            int fila, columna;
+            actual.obtenerFichaQueSeMueve(paso, fila, columna);
+            ostringstream texto;
+            texto << "se mueve la ficha " << actual.obtenerFicha(fila, columna);
+            vista.mostrarPaso(paso, meta, numero, total, texto.str());
+            vista.reproducir(SONIDO_MOVER);
+            actual = paso;
+            numero++;
+        }
     }
-    cout << "\nLlegaste a la meta.\n";
+
+    if (!salio) {
+        vista.reproducir(SONIDO_GANAR);
+        vista.mostrarResultado(actual, meta, "Llegaste a la meta.");
+    }
+    vista.terminar();
 }
