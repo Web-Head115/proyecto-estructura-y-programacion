@@ -1,7 +1,7 @@
 # Proyecto Final - 8-Puzzle
 
-Materia: Estructuras de Datos II (UAA)
-Integrantes: (escribe aqui los nombres)
+Materia: Estructuras de Datos II y Programación II(UAA)
+Integrantes: Rafael Reyna Gutiérrez, Fabian Trejo García, Edgar Josué Romero García
 
 ## Descripcion
 Juego del 8-puzzle en C++ con un modo manual y un modo inteligente.
